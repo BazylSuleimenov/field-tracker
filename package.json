@@ -1,0 +1,25 @@
+{
+  "name": "field-tracker",
+  "private": true,
+  "description": "Контроль линейных сотрудников: трек смены, сверка лица, табель",
+  "type": "module",
+  "scripts": {
+    "db:local": "bash scripts/db-local.sh",
+    "test": "vitest run",
+    "test:db": "vitest run tests/db",
+    "test:functions": "vitest run tests/functions",
+    "seed": "tsx scripts/seed.ts",
+    "simulate": "tsx scripts/simulate-device.ts",
+    "face:calibrate": "tsx scripts/face-calibrate.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.117.3",
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^5.0.3"
+  }
+}

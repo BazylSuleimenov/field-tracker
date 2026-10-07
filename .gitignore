@@ -1,0 +1,43 @@
+# зависимости и сборки
+node_modules/
+dist/
+build/
+.expo/
+web-build/
+*.tsbuildinfo
+
+# мобилка: android/ и ios/ генерирует expo prebuild
+mobile/android/
+mobile/ios/
+*.apk
+*.aab
+*.keystore
+!debug.keystore
+
+# секреты
+.env
+.env.*
+!.env.example
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
+web/.env
+web/.env.*
+!web/.env.example
+infra/**/.env
+!infra/**/.env.example
+
+# тестовые фото лиц (биометрия, в git не кладём)
+tests/fixtures/faces/*
+!tests/fixtures/faces/README.md
+
+# supabase
+supabase/.branches/
+supabase/.temp/
+
+# локальный стенд
+.local/
+
+# система
+.DS_Store
+*.log

@@ -1,0 +1,43 @@
+# Конфигурация Supabase CLI. Для облачного проекта важны только [functions.*] (verify_jwt)
+# и миграции; остальное — для локального `supabase start`, если понадобится.
+
+project_id = "field-tracker"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+# Трек смены 8–12 ч при точке раз в 30 с — до ~1500 строк. В облаке то же значение
+# выставляется в Project Settings → API → Max rows.
+max_rows = 5000
+
+[db]
+port = 54322
+major_version = 17
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+# Самостоятельная регистрация запрещена: учётки создаёт админ (Edge Function create-employee).
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+
+# Traccar SDK не умеет передавать заголовки — функция публичная, сотрудника узнаём по device_token.
+[functions.ingest]
+verify_jwt = false
+
+# Вызывается из n8n; защищена заголовком x-cron-secret.
+[functions.cleanup-selfies]
+verify_jwt = false
