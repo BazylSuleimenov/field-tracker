@@ -1,0 +1,23 @@
+# HTTPS-сертификат Let's Encrypt выпускается автоматически для FACE_DOMAIN.
+{$FACE_DOMAIN} {
+	request_body {
+		max_size 12MB
+	}
+
+	# Наружу — только сервис сверки (ключ x-api-key проверяет сам CompreFace)
+	@verify path /api/v1/verification/*
+	handle @verify {
+		reverse_proxy compreface-fe:80
+	}
+
+	# Всё остальное (админка, другие сервисы) снаружи недоступно
+	handle {
+		respond "not found" 404
+	}
+
+	# Журнал без тел запросов: фото и ключи в логи не попадают
+	log {
+		output stdout
+		format json
+	}
+}
