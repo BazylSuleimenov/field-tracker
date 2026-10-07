@@ -1,0 +1,328 @@
+{
+  "name": "Field Tracker — Автозакрытие смен",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1,
+              "triggerAtMinute": 7
+            }
+          ]
+        }
+      },
+      "id": "010900c4-2735-568a-aaff-323dacc98bf1",
+      "name": "Каждый час",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Расписание**\nКаждый час в :07 — чтобы не совпадать с другими задачами в :00.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "852d1c98-a039-54ff-b99c-752b76eb94ef",
+      "name": "Заметка 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6800fc44-c45e-5f98-9875-3cfba4b9451a",
+              "name": "supervisor_chat_id",
+              "value": "ВСТАВЬТЕ_CHAT_ID_СУПЕРВАЙЗЕРА",
+              "type": "string"
+            },
+            {
+              "id": "7d34ade4-ac90-5a33-a563-10d6610f3a08",
+              "name": "admin_chat_id",
+              "value": "ВСТАВЬТЕ_CHAT_ID_АДМИНА",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f520df57-0c69-5c5d-b0e0-053a6daa762d",
+      "name": "Конфиг",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Конфиг**\nКуда слать сводку и ошибки.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "9b2c3765-1e23-517f-87ea-4a21462645c9",
+      "name": "Заметка 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        210,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from public.n8n_auto_close_shifts();",
+        "options": {}
+      },
+      "id": "18303d97-c1cc-530d-b5c8-a99d42ce3f35",
+      "name": "Закрыть забытые смены",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        480,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker n8n_service"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Закрыть забытые смены**\nSQL закрывает смены, пересчитывает часы и статус лица, пишет событие auto_closed. Возвращает закрытые строки.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "c0123ab8-0efa-5242-bc1e-d1b43037e3ca",
+      "name": "Заметка 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        450,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Сводка по автоматически закрытым сменам. Если закрытых нет — ничего не шлём.\nconst TZ = 'Asia/Almaty';\nconst cfg = $('Конфиг').first().json;\nconst rows = $input.all().map((i) => i.json).filter((r) => r && r.shift_id);\nif (rows.length === 0) return [];\nconst fmt = (v) => (v ? DateTime.fromJSDate(new Date(v)).setZone(TZ).toFormat('dd.MM HH:mm') : '—');\n\nfunction chunk(blocks, limit = 3500) {\n  const out = [];\n  let cur = { text: '', ids: [] };\n  for (const b of blocks) {\n    const sep = cur.text ? '\\n\\n' : '';\n    if (cur.text && cur.text.length + sep.length + b.text.length > limit) {\n      out.push(cur);\n      cur = { text: '', ids: [] };\n    }\n    cur.text += (cur.text ? '\\n\\n' : '') + b.text;\n    if (b.id !== undefined) cur.ids.push(b.id);\n  }\n  if (cur.text) out.push(cur);\n  return out;\n}\n\nconst blocks = [{ text: `⏹ Закрыто забытых смен: ${rows.length}. Время окончания — по последней точке трека.` }].concat(\n  rows.map((r) => ({ text: `• ${r.full_name} (таб. ${r.tab_number}): начало ${fmt(r.started_at)}, окончание ${fmt(r.ended_at)}` })),\n);\nreturn chunk(blocks).map((m) => ({ json: { chat_id: String(cfg.supervisor_chat_id), text: m.text } }));\n"
+      },
+      "id": "4a2c4ea2-b973-5098-bf18-24409716d7d0",
+      "name": "Сводка",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Сводка**\nНичего не закрыто — поток останавливается без сообщения.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "87ca05b6-2484-5449-906e-dc2a4cf60ff0",
+      "name": "Заметка 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        690,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "4fdab38f-f691-58f8-8471-58e614c95964",
+      "name": "Отправить супервайзеру",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker bot"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Отправить супервайзеру**\nОбычный текст.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "ffebd295-4c55-543f-a039-1065cafe47fd",
+      "name": "Заметка 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        930,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Конфиг').first().json.admin_chat_id }}",
+        "text": "={{ '⚠️ Field Tracker / ' + $workflow.name + ': ошибка в ноде «' + $prevNode.name + '». ' + String(($json.error && ($json.error.message || $json.error.description)) || $json.error || $json.message || 'Подробности — во вкладке Executions.').slice(0, 800) }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "bc0aef97-750d-5117-a31b-a60234089a6b",
+      "name": "Ошибка → админу",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        640
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Ошибка → админу**\nСюда приходят ошибки Postgres, HTTP и Telegram.\nШлёт короткий текст в admin_chat_id.\nЕсли и это не дошло — проверьте токен бота и что админ хоть раз написал боту.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "7da60c46-1b5c-5082-9e52-c243505d0af7",
+      "name": "Заметка 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        690,
+        390
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Field Tracker — Автозакрытие забытых смен (раз в час)\n\nРасписание → Конфиг → Закрыть забытые смены → Сводка → Telegram\n\nСмена, открытая дольше порога (settings.auto_close_hours, по умолчанию 14 ч), закрывается временем последней точки трека и получает код АЗ в табеле.\nСообщение уходит, только если что-то закрыто.\n\n**Настроить:** chat_id в «Конфиг», credential Postgres и Telegram.",
+        "height": 260,
+        "width": 760,
+        "color": 4
+      },
+      "id": "e3317f1d-a2c0-54b4-9fc3-d96a9268dbba",
+      "name": "Заметка 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -330
+      ]
+    }
+  ],
+  "connections": {
+    "Каждый час": {
+      "main": [
+        [
+          {
+            "node": "Конфиг",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Конфиг": {
+      "main": [
+        [
+          {
+            "node": "Закрыть забытые смены",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Закрыть забытые смены": {
+      "main": [
+        [
+          {
+            "node": "Сводка",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ошибка → админу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сводка": {
+      "main": [
+        [
+          {
+            "node": "Отправить супервайзеру",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отправить супервайзеру": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Ошибка → админу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Almaty",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

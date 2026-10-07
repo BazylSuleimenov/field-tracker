@@ -1,0 +1,486 @@
+{
+  "name": "Field Tracker — Алерты",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "8c6e9658-5788-509a-a19e-9b69376e07e1",
+      "name": "Каждые 5 минут",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Расписание**\nРаз в 5 минут. Чаще не нужно: пороги «нет GPS» и «пропал сигнал» — 10 и 15 минут (таблица settings).",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "237a9f1d-bf1d-5b2a-9802-08271368a55e",
+      "name": "Заметка 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bfa55d7c-053b-5f33-8ca2-70c0da1123cf",
+              "name": "supervisor_chat_id",
+              "value": "ВСТАВЬТЕ_CHAT_ID_СУПЕРВАЙЗЕРА",
+              "type": "string"
+            },
+            {
+              "id": "745abcdd-e01e-5f0b-a639-a0124a530ee5",
+              "name": "admin_chat_id",
+              "value": "ВСТАВЬТЕ_CHAT_ID_АДМИНА",
+              "type": "string"
+            },
+            {
+              "id": "a5570fc8-7007-5e0d-baa9-174cdb177fa2",
+              "name": "panel_url",
+              "value": "https://panel.example.kz",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4f54d8d1-7af7-58da-bae0-a03bdbd3ebcc",
+      "name": "Конфиг",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Конфиг**\nВсё, что меняется руками:\n• supervisor_chat_id — куда слать алерты;\n• admin_chat_id — куда слать ошибки;\n• panel_url — адрес веб-панели для ссылок на смену.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "9957d675-5bd0-5be5-82af-643b7943ea3c",
+      "name": "Заметка 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        210,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select public.n8n_detect_events() as inserted;",
+        "options": {}
+      },
+      "id": "c8102e76-f7e2-5896-a2c2-a1704823008c",
+      "name": "Найти новые события",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        480,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker n8n_service"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Найти новые события**\nSQL сам находит «нет GPS», «пропал сигнал», «нет фото» и пишет их в shift_events (один раз на эпизод).\nПадает — проверьте credential и что пароль роли n8n_service задан.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "674d992c-5d1f-5c54-b040-3eb05f8d57cd",
+      "name": "Заметка 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        450,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from public.n8n_pending_alerts(array['no_fix','signal_lost','face_mismatch','face_no_face','face_missing']::text[]);",
+        "options": {}
+      },
+      "id": "fbfe4bbe-9389-5ec1-8d39-b443be71732e",
+      "name": "Неотправленные алерты",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker n8n_service"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "**Неотправленные алерты**\nСобытия с пустым notified_at за 2 дня, до 100 штук.\nПусто — поток дальше не идёт, это нормально.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "8f18931b-6475-5a87-bce1-86164dd3eb86",
+      "name": "Заметка 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        690,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Тексты алертов. Время — Asia/Almaty. Фото и токены в сообщения не попадают.\nconst TZ = 'Asia/Almaty';\nconst cfg = $('Конфиг').first().json;\nconst panel = String(cfg.panel_url || '').replace(/\\/+$/, '');\nconst rows = $input.all().map((i) => i.json).filter((r) => r && r.id !== undefined && r.id !== null);\nif (rows.length === 0) return [];\n\nconst fmt = (v) => (v ? DateTime.fromJSDate(new Date(v)).setZone(TZ).toFormat('HH:mm') : '—');\nconst kindText = (k) => (k === 'end' ? 'конец смены' : 'начало смены');\nconst who = (r) => `${r.full_name} (таб. ${r.tab_number})` + (r.zone_name ? `, зона «${r.zone_name}»` : '');\nconst link = (r) => (panel && r.shift_id ? `\\n${panel}/shifts?shift=${r.shift_id}` : '');\n\nfunction line(r) {\n  const p = r.payload || {};\n  switch (r.type) {\n    case 'signal_lost':\n      return `📵 Пропал сигнал: ${who(r)}. Нет данных ${p.minutes_silent ?? '?'} мин (последние в ${fmt(p.last_seen_at)}).`;\n    case 'no_fix':\n      return `🛰 Нет GPS: ${who(r)}. Телефон на связи, но координат нет ${p.minutes_without_gps ?? '?'} мин.`;\n    case 'face_mismatch':\n      return `🚫 Лицо не совпало с эталоном (${kindText(p.kind)}): ${who(r)}. Проверьте фото в панели.`;\n    case 'face_no_face':\n      return `🙈 Лицо на фото не распознано (${kindText(p.kind)}): ${who(r)}.`;\n    case 'face_missing':\n      return `📷 Нет фото (${kindText(p.kind)}): ${who(r)}.`;\n    default:\n      return `Событие ${r.type}: ${who(r)}.`;\n  }\n}\n\nfunction chunk(blocks, limit = 3500) {\n  const out = [];\n  let cur = { text: '', ids: [] };\n  for (const b of blocks) {\n    const sep = cur.text ? '\\n\\n' : '';\n    if (cur.text && cur.text.length + sep.length + b.text.length > limit) {\n      out.push(cur);\n      cur = { text: '', ids: [] };\n    }\n    cur.text += (cur.text ? '\\n\\n' : '') + b.text;\n    if (b.id !== undefined) cur.ids.push(b.id);\n  }\n  if (cur.text) out.push(cur);\n  return out;\n}\n\nconst blocks = rows\n  .map((r) => ({ id: Number(r.id), text: line(r) + link(r) }))\n  .filter((b) => Number.isInteger(b.id));\nreturn chunk(blocks).map((m) => ({\n  json: { chat_id: String(cfg.supervisor_chat_id), text: m.text, event_ids: m.ids },\n}));\n"
+      },
+      "id": "2c64637c-dfda-5b7b-b4f6-dc46c8a96577",
+      "name": "Текст алертов",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Текст алертов**\nСклеивает события в сообщения до 3500 символов, время по Астане, ссылка на смену в панели. Фото в Telegram не отправляем.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "99c2846a-9865-59b8-9c40-1c568c6e6276",
+      "name": "Заметка 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        930,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "f0c66b46-ad8c-579e-bd8c-4dd63c9c49d8",
+      "name": "Отправить супервайзеру",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker bot"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Отправить супервайзеру**\nОбычный текст, без parse mode — ничего не надо экранировать.\nБот не пишет первым: супервайзер должен один раз написать боту /start.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "aa25b0e6-a6bd-5cb2-9105-888ec144abf2",
+      "name": "Заметка 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1170,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// id событий из сообщений, которые Telegram принял. Неотправленные останутся и уйдут в следующий запуск.\nconst ids = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const src = $('Текст алертов').itemMatching(i);\n  for (const id of (src && src.json && src.json.event_ids) || []) {\n    if (Number.isInteger(id)) ids.push(id);\n  }\n}\nif (ids.length === 0) return [];\nreturn [{ json: { ids } }];\n"
+      },
+      "id": "6d3532aa-a01b-5bab-8556-e61030cc6073",
+      "name": "Собрать id",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Собрать id**\nБерёт id событий только из тех сообщений, которые Telegram принял.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "a031c38b-dd15-5971-bb92-5b3631aa960d",
+      "name": "Заметка 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1410,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=select public.n8n_mark_notified(ARRAY[{{ $json.ids.join(',') }}]::bigint[]) as marked;",
+        "options": {}
+      },
+      "id": "48dd199e-6bdd-5c3f-8ed7-8713f5861486",
+      "name": "Отметить отправленными",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1680,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker n8n_service"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Отметить отправленными**\nСтавит notified_at. Повторно эти события не придут.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "44660eed-4a5e-591a-977c-bfc267b182b1",
+      "name": "Заметка 8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1650,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Конфиг').first().json.admin_chat_id }}",
+        "text": "={{ '⚠️ Field Tracker / ' + $workflow.name + ': ошибка в ноде «' + $prevNode.name + '». ' + String(($json.error && ($json.error.message || $json.error.description)) || $json.error || $json.message || 'Подробности — во вкладке Executions.').slice(0, 800) }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "497a17c4-d716-5871-aad5-170dd40cf7f4",
+      "name": "Ошибка → админу",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        640
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Ошибка → админу**\nСюда приходят ошибки Postgres, HTTP и Telegram.\nШлёт короткий текст в admin_chat_id.\nЕсли и это не дошло — проверьте токен бота и что админ хоть раз написал боту.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "9f62aa54-8f78-54ca-8233-3fea6d3c92ab",
+      "name": "Заметка 9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        930,
+        390
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Field Tracker — Алерты (каждые 5 минут)\n\nРасписание → Конфиг → Найти новые события → Неотправленные алерты → Текст алертов → Telegram → Собрать id → Отметить отправленными\n\nЧто ловит: пропал сигнал, нет GPS, лицо не совпало / не распознано / нет фото.\nОдин алерт на эпизод: событие отмечается в БД (notified_at) только после успешной отправки. Не дошло — уйдёт в следующий запуск.\n\n**Настроить:** chat_id и panel_url в «Конфиг», credential Postgres (роль n8n_service) и Telegram.",
+        "height": 260,
+        "width": 760,
+        "color": 4
+      },
+      "id": "21bdf82b-adc4-5782-b20a-2fae01ccd63d",
+      "name": "Заметка 10",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -330
+      ]
+    }
+  ],
+  "connections": {
+    "Каждые 5 минут": {
+      "main": [
+        [
+          {
+            "node": "Конфиг",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Конфиг": {
+      "main": [
+        [
+          {
+            "node": "Найти новые события",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Найти новые события": {
+      "main": [
+        [
+          {
+            "node": "Неотправленные алерты",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ошибка → админу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Неотправленные алерты": {
+      "main": [
+        [
+          {
+            "node": "Текст алертов",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ошибка → админу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Текст алертов": {
+      "main": [
+        [
+          {
+            "node": "Отправить супервайзеру",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отправить супервайзеру": {
+      "main": [
+        [
+          {
+            "node": "Собрать id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ошибка → админу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Собрать id": {
+      "main": [
+        [
+          {
+            "node": "Отметить отправленными",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отметить отправленными": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Ошибка → админу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Almaty",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

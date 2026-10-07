@@ -1,5 +1,6 @@
 // «Смены»: таблица с фильтрами, карточка с фото (SPEC §9 п. 4).
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { FaceTag, Notice } from '../components/bits';
 import { PageHead } from '../components/Layout';
 import { ShiftDrawer } from '../components/ShiftDrawer';
@@ -23,7 +24,16 @@ export default function Shifts() {
   const [onlyViolations, setOnlyViolations] = useState(false);
   const [rows, setRows] = useState<ShiftOverview[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [drawer, setDrawer] = useState<string | null>(null);
+  // ссылка из Telegram-алерта: /shifts?shift=<id> сразу открывает карточку смены
+  const [params, setParams] = useSearchParams();
+  const [drawer, setDrawerState] = useState<string | null>(params.get('shift'));
+  const setDrawer = (id: string | null) => {
+    setDrawerState(id);
+    const next = new URLSearchParams(params);
+    if (id) next.set('shift', id);
+    else next.delete('shift');
+    setParams(next, { replace: true });
+  };
 
   useEffect(() => {
     let alive = true;

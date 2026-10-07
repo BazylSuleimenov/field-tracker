@@ -1,0 +1,234 @@
+{
+  "name": "Field Tracker — Очистка селфи",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 3,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "78b30a34-0dd5-5fa9-9d72-ea2c5b50d380",
+      "name": "Каждую ночь 03:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Расписание**\nНочью, когда смен нет.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "c04d66ea-2e23-5e45-ab94-6c7be5effc93",
+      "name": "Заметка 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8ebe5930-7b98-5056-ba35-30fb6f213bb0",
+              "name": "cleanup_url",
+              "value": "https://<project-ref>.supabase.co/functions/v1/cleanup-selfies",
+              "type": "string"
+            },
+            {
+              "id": "a208dc13-f0fe-51c7-8070-b7abdbc80cd4",
+              "name": "admin_chat_id",
+              "value": "ВСТАВЬТЕ_CHAT_ID_АДМИНА",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0a183a7-21e7-53f2-a4dd-3f52d8bab390",
+      "name": "Конфиг",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Конфиг**\ncleanup_url — адрес функции cleanup-selfies вашего проекта Supabase.\nСекрет сюда НЕ пишем — он в credential Header Auth.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "1364c72e-70ad-5fec-bb4c-0cce2323c942",
+      "name": "Заметка 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        210,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.cleanup_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "55e0c3f4-cbbc-5bc4-806a-e6310af0451b",
+      "name": "Удалить старые селфи",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker cron secret"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Удалить старые селфи**\nPOST в cleanup-selfies с заголовком x-cron-secret.\nОтвет {deleted: N}.\n401 — секрет в credential не совпадает с CRON_SECRET в Supabase.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "2748df73-b04a-57fc-a935-32410cac7b6f",
+      "name": "Заметка 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        450,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Конфиг').first().json.admin_chat_id }}",
+        "text": "={{ '⚠️ Field Tracker / ' + $workflow.name + ': ошибка в ноде «' + $prevNode.name + '». ' + String(($json.error && ($json.error.message || $json.error.description)) || $json.error || $json.message || 'Подробности — во вкладке Executions.').slice(0, 800) }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "b1639982-6f98-51f1-85f7-393c71d40d3f",
+      "name": "Ошибка → админу",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        640
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Ошибка → админу**\nСюда приходят ошибки Postgres, HTTP и Telegram.\nШлёт короткий текст в admin_chat_id.\nЕсли и это не дошло — проверьте токен бота и что админ хоть раз написал боту.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "2b7c5131-1162-5532-8ac7-fa09eeed6fdd",
+      "name": "Заметка 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        690,
+        390
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Field Tracker — Очистка селфи (каждую ночь в 03:00)\n\nРасписание → Конфиг → Удалить старые селфи (Edge Function cleanup-selfies)\n\nУдаляет фото смен старше срока хранения (settings.selfie_retention_days, по умолчанию 90 дней). Эталоны лиц не трогает.\nСообщение админу — только при ошибке.\n\n**Настроить:** cleanup_url и admin_chat_id в «Конфиг»; credential Header Auth: имя x-cron-secret, значение — тот же CRON_SECRET, что в секретах Supabase; credential Telegram.",
+        "height": 260,
+        "width": 760,
+        "color": 4
+      },
+      "id": "b3e6b49a-bf32-579a-9bb3-6a42c6a0d987",
+      "name": "Заметка 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -330
+      ]
+    }
+  ],
+  "connections": {
+    "Каждую ночь 03:00": {
+      "main": [
+        [
+          {
+            "node": "Конфиг",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Конфиг": {
+      "main": [
+        [
+          {
+            "node": "Удалить старые селфи",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Удалить старые селфи": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Ошибка → админу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Almaty",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

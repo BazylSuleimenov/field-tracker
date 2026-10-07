@@ -1,0 +1,418 @@
+{
+  "name": "Field Tracker — Дайджест за день",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "cc1f502e-eb20-57dc-a8c1-18890aa68c84",
+      "name": "Утро 09:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Утро 09:30**\nОтчёт за вчерашний день.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "25c48abe-6df8-55d6-8895-17e1d85ae788",
+      "name": "Заметка 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        -50
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 18,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "914fef2b-188b-5b54-a3f3-eb1790621862",
+      "name": "Вечер 18:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Вечер 18:30**\nОтчёт за сегодня — до конца рабочего дня.",
+        "height": 120,
+        "width": 240,
+        "color": 7
+      },
+      "id": "7d0e5ca4-d8a6-5323-adf2-87184549aefa",
+      "name": "Заметка 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -30,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a8e6f39-5ea0-5408-b526-70d33a727eb4",
+              "name": "supervisor_chat_id",
+              "value": "ВСТАВЬТЕ_CHAT_ID_СУПЕРВАЙЗЕРА",
+              "type": "string"
+            },
+            {
+              "id": "36d47696-1f66-5dbd-88fe-9928a7075b3c",
+              "name": "admin_chat_id",
+              "value": "ВСТАВЬТЕ_CHAT_ID_АДМИНА",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "472f4a45-eb20-53e3-8924-f52a96a07e89",
+      "name": "Конфиг",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Конфиг**\nКуда слать дайджест и ошибки.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "1e6cb091-10fa-51f6-8046-62571f4892a1",
+      "name": "Заметка 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        210,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// До полудня — отчёт за вчера (запуск 09:30), после — за сегодня (запуск 18:30).\n// Ручной запуск работает по тому же правилу.\nconst TZ = 'Asia/Almaty';\nconst now = DateTime.now().setZone(TZ);\nconst morning = now.hour < 12;\nconst day = morning ? now.minus({ days: 1 }) : now;\nreturn [{ json: { report_date: day.toFormat('yyyy-MM-dd'), report_label: morning ? 'вчера' : `сегодня на ${now.toFormat('HH:mm')}` } }];\n"
+      },
+      "id": "3375a6a7-4130-526c-8867-76b7c9af7caa",
+      "name": "Дата отчёта",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Дата отчёта**\nДо 12:00 по Астане — вчера, после — сегодня. Ручной запуск работает так же.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "bfa5ad79-7a37-5ba0-beb4-7a598a50f350",
+      "name": "Заметка 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        450,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=select public.n8n_daily_digest('{{ $json.report_date }}'::date) as digest;",
+        "options": {}
+      },
+      "id": "fe5ac4bd-e635-560c-9880-89cb6ec542e1",
+      "name": "Собрать дайджест",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker n8n_service"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Собрать дайджест**\nОдин JSON со всеми разделами. Дата приходит из «Дата отчёта» в формате yyyy-MM-dd.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "f8bf63c7-b70f-50e5-a4fc-07170961cc13",
+      "name": "Заметка 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        690,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Текст дайджеста. Пустые разделы пропускаются; если пусто всё — «Нарушений нет».\nconst cfg = $('Конфиг').first().json;\nconst meta = $('Дата отчёта').first().json;\nlet d = $input.first().json.digest || {};\nif (typeof d === 'string') d = JSON.parse(d);\nconst p = (r) => `${r.full_name} (таб. ${r.tab_number})`;\nconst faceLabel = { mismatch: 'лицо не совпало', no_face: 'лицо не распознано', missing: 'нет фото' };\nconst list = (arr) => (Array.isArray(arr) ? arr : []);\n\nconst sections = [\n  ['⏰ Опоздания', list(d.late).map((r) => `• ${p(r)} — ${r.minutes} мин`)],\n  ['🏃 Ранние уходы', list(d.early_leave).map((r) => `• ${p(r)} — ${r.minutes} мин`)],\n  ['❌ Неявки', list(d.absent).map((r) => `• ${p(r)}`)],\n  ['🧑 Лицо не подтверждено', list(d.face_not_confirmed).map((r) => `• ${p(r)} — ${faceLabel[r.face_status] || r.face_status}`)],\n  ['⏹ Закрыты автоматически', list(d.auto_closed).map((r) => `• ${p(r)}`)],\n  ['📱 Смена устройства', list(d.device_changed).map((r) => `• ${p(r)}${r.new_model ? ' — ' + r.new_model : ''}`)],\n  ['⚡ Подозрительные скачки', list(d.suspicious_jump).map((r) => `• ${p(r)} — ${Math.round(Number(r.distance_m) || 0)} м, ${Math.round(Number(r.speed_kmh) || 0)} км/ч`)],\n  ['🕒 Расхождение часов телефона', list(d.clock_skew).map((r) => `• ${p(r)} — ${Math.round((Number(r.skew_s) || 0) / 60)} мин`)],\n].filter(([, lines]) => lines.length > 0);\n\nconst dateRu = DateTime.fromISO(String(meta.report_date)).toFormat('dd.MM.yyyy');\nconst blocks = [{ text: `📋 Дайджест за ${dateRu} (${meta.report_label})` }];\nif (sections.length === 0) blocks.push({ text: '✅ Нарушений нет' });\nfor (const [title, lines] of sections) blocks.push({ text: `${title}: ${lines.length}\\n${lines.join('\\n')}` });\nif (Number(d.ingest_internal_errors) > 0) {\n  blocks.push({ text: `⚠️ Ошибок приёма точек: ${d.ingest_internal_errors}. Смотрите таблицу ingest_rejects.` });\n}\n\nfunction chunk(blocks, limit = 3500) {\n  const out = [];\n  let cur = { text: '', ids: [] };\n  for (const b of blocks) {\n    const sep = cur.text ? '\\n\\n' : '';\n    if (cur.text && cur.text.length + sep.length + b.text.length > limit) {\n      out.push(cur);\n      cur = { text: '', ids: [] };\n    }\n    cur.text += (cur.text ? '\\n\\n' : '') + b.text;\n    if (b.id !== undefined) cur.ids.push(b.id);\n  }\n  if (cur.text) out.push(cur);\n  return out;\n}\n\nreturn chunk(blocks).map((m) => ({ json: { chat_id: String(cfg.supervisor_chat_id), text: m.text } }));\n"
+      },
+      "id": "e7793b20-bc4b-59f3-b82d-859d1acf03dc",
+      "name": "Текст дайджеста",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Текст дайджеста**\nСобирает разделы, пропускает пустые. Длинный дайджест режется на несколько сообщений по целым разделам.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "cadf2544-b9da-5ffe-8869-37892e567c4d",
+      "name": "Заметка 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        930,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "e21a2a3b-c6eb-5d26-9129-4b13a68fad13",
+      "name": "Отправить супервайзеру",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker bot"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Отправить супервайзеру**\nОбычный текст.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "4d21e880-b685-5182-b6f5-ecf669e1128f",
+      "name": "Заметка 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1170,
+        50
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Конфиг').first().json.admin_chat_id }}",
+        "text": "={{ '⚠️ Field Tracker / ' + $workflow.name + ': ошибка в ноде «' + $prevNode.name + '». ' + String(($json.error && ($json.error.message || $json.error.description)) || $json.error || $json.message || 'Подробности — во вкладке Executions.').slice(0, 800) }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "c4bdc9b5-bd4d-5bf4-b1c6-2fe9c49f2634",
+      "name": "Ошибка → админу",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        640
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "field-tracker bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "**Ошибка → админу**\nСюда приходят ошибки Postgres, HTTP и Telegram.\nШлёт короткий текст в admin_chat_id.\nЕсли и это не дошло — проверьте токен бота и что админ хоть раз написал боту.",
+        "height": 220,
+        "width": 240,
+        "color": 7
+      },
+      "id": "deb4ee3f-47bf-5961-ae64-d512b04c938c",
+      "name": "Заметка 8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        930,
+        390
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Field Tracker — Дайджест (09:30 за вчера, 18:30 за сегодня)\n\nУтро / Вечер → Конфиг → Дата отчёта → Собрать дайджест → Текст дайджеста → Telegram\n\nРазделы: опоздания, ранние уходы, неявки, лицо не подтверждено, автозакрытые смены, смена устройства, подозрительные скачки, расхождение часов, ошибки приёма точек. Пустые разделы не показываются.\n\nЧасовой пояс воркфлоу — Asia/Almaty (Settings).\n**Настроить:** chat_id в «Конфиг», credential Postgres и Telegram.",
+        "height": 260,
+        "width": 760,
+        "color": 4
+      },
+      "id": "82b66aed-27b0-5d73-a3e8-37e5a7bd4294",
+      "name": "Заметка 9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -330
+      ]
+    }
+  ],
+  "connections": {
+    "Утро 09:30": {
+      "main": [
+        [
+          {
+            "node": "Конфиг",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Вечер 18:30": {
+      "main": [
+        [
+          {
+            "node": "Конфиг",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Конфиг": {
+      "main": [
+        [
+          {
+            "node": "Дата отчёта",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Дата отчёта": {
+      "main": [
+        [
+          {
+            "node": "Собрать дайджест",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Собрать дайджест": {
+      "main": [
+        [
+          {
+            "node": "Текст дайджеста",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ошибка → админу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Текст дайджеста": {
+      "main": [
+        [
+          {
+            "node": "Отправить супервайзеру",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отправить супервайзеру": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Ошибка → админу",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Almaty",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
