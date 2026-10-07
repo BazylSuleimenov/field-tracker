@@ -1,10 +1,24 @@
 // Общие помощники для Edge Functions (только Deno).
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+/** Секретный ключ: новые проекты дают SUPABASE_SECRET_KEYS (JSON-словарь), старые — SUPABASE_SERVICE_ROLE_KEY. */
+function secretKey(): string | undefined {
+  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (legacy) return legacy;
+  const dict = Deno.env.get('SUPABASE_SECRET_KEYS');
+  if (!dict) return undefined;
+  try {
+    const parsed = JSON.parse(dict) as Record<string, string>;
+    return parsed.default ?? Object.values(parsed)[0];
+  } catch {
+    return undefined;
+  }
+}
+
 export function serviceClient(): SupabaseClient {
   const url = Deno.env.get('SUPABASE_URL');
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !key) throw new Error('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY не заданы');
+  const key = secretKey();
+  if (!url || !key) throw new Error('SUPABASE_URL / секретный ключ не заданы');
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
