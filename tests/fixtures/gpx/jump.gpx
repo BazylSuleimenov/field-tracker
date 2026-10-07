@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="field-tracker make-gpx" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>Скачок 2 км</name><trkseg>
+      <trkpt lat="51.1282000" lon="71.4305000"><time>2026-01-01T03:00:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4309294"><time>2026-01-01T03:00:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4313588"><time>2026-01-01T03:01:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4317883"><time>2026-01-01T03:01:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4322177"><time>2026-01-01T03:02:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4326471"><time>2026-01-01T03:02:30.000Z</time></trkpt>
+      <trkpt lat="51.1461662" lon="71.4326471"><time>2026-01-01T03:03:00.000Z</time></trkpt>
+      <trkpt lat="51.1461662" lon="71.4330765"><time>2026-01-01T03:03:30.000Z</time></trkpt>
+      <trkpt lat="51.1461662" lon="71.4335059"><time>2026-01-01T03:04:00.000Z</time></trkpt>
+      <trkpt lat="51.1461662" lon="71.4339353"><time>2026-01-01T03:04:30.000Z</time></trkpt>
+      <trkpt lat="51.1461662" lon="71.4343648"><time>2026-01-01T03:05:00.000Z</time></trkpt>
+      <trkpt lat="51.1461662" lon="71.4347942"><time>2026-01-01T03:05:30.000Z</time></trkpt>
+  </trkseg></trk>
+</gpx>

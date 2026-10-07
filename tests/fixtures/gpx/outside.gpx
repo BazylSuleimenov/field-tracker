@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="field-tracker make-gpx" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>Вне зоны</name><trkseg>
+      <trkpt lat="51.1282000" lon="71.4519708"><time>2026-01-01T03:00:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4522571"><time>2026-01-01T03:00:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4525434"><time>2026-01-01T03:01:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4528297"><time>2026-01-01T03:01:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4531159"><time>2026-01-01T03:02:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4534022"><time>2026-01-01T03:02:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4536885"><time>2026-01-01T03:03:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4539748"><time>2026-01-01T03:03:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4542611"><time>2026-01-01T03:04:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4545473"><time>2026-01-01T03:04:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4548336"><time>2026-01-01T03:05:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4551199"><time>2026-01-01T03:05:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4554062"><time>2026-01-01T03:06:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4556925"><time>2026-01-01T03:06:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4559787"><time>2026-01-01T03:07:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4562650"><time>2026-01-01T03:07:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4565513"><time>2026-01-01T03:08:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4568376"><time>2026-01-01T03:08:30.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4571238"><time>2026-01-01T03:09:00.000Z</time></trkpt>
+      <trkpt lat="51.1282000" lon="71.4574101"><time>2026-01-01T03:09:30.000Z</time></trkpt>
+  </trkseg></trk>
+</gpx>
