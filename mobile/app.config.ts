@@ -20,8 +20,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    // Микрофон не нужен: селфи без звука
-    blockedPermissions: ['android.permission.RECORD_AUDIO'],
+    // Лишнего на личном телефоне не просим: микрофон (селфи без звука) и доступ к файлам не нужны
+    blockedPermissions: [
+      'android.permission.RECORD_AUDIO',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
   },
   ios: {
     bundleIdentifier: 'kz.kemeltech.fieldtracker',
