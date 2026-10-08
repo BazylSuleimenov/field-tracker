@@ -17,11 +17,13 @@ export function Notice({ kind, children }: { kind: 'error' | 'ok' | 'info'; chil
 }
 
 /** Фото из приватного бакета через signed URL. */
-export function Photo({ bucket, path, caption, aside }: {
+export function Photo({ bucket, path, caption, aside, footer }: {
   bucket: 'selfies' | 'face-references';
   path: string | null | undefined;
   caption: string;
   aside?: ReactNode;
+  /** Под подписью, например статус проверки этого фото. */
+  footer?: ReactNode;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -47,6 +49,7 @@ export function Photo({ bucket, path, caption, aside }: {
         <span>{caption}</span>
         {aside}
       </figcaption>
+      {footer ? <div>{footer}</div> : null}
     </figure>
   );
 }

@@ -1,18 +1,20 @@
 // Общие помощники для Edge Functions (только Deno).
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-/** Секретный ключ: новые проекты дают SUPABASE_SECRET_KEYS (JSON-словарь), старые — SUPABASE_SERVICE_ROLE_KEY. */
+/** Секретный ключ: новые проекты дают SUPABASE_SECRET_KEYS (JSON-словарь), старые — SUPABASE_SERVICE_ROLE_KEY.
+ * Новый ключ берём первым: в проекте с отключёнными legacy-ключами старый уже не работает. */
 function secretKey(): string | undefined {
-  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (legacy) return legacy;
   const dict = Deno.env.get('SUPABASE_SECRET_KEYS');
-  if (!dict) return undefined;
-  try {
-    const parsed = JSON.parse(dict) as Record<string, string>;
-    return parsed.default ?? Object.values(parsed)[0];
-  } catch {
-    return undefined;
+  if (dict) {
+    try {
+      const parsed = JSON.parse(dict) as Record<string, string>;
+      const key = parsed.default ?? Object.values(parsed)[0];
+      if (key) return key;
+    } catch {
+      // не JSON — пробуем legacy-ключ
+    }
   }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? undefined;
 }
 
 export function serviceClient(): SupabaseClient {

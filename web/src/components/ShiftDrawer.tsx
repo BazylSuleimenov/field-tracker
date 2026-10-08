@@ -20,7 +20,7 @@ function eventDetail(e: ShiftEvent): string {
   const p = e.payload as Record<string, unknown>;
   if (e.type === 'suspicious_jump') return `${fmtDistance(Number(p.distance_m))} за ${p.seconds} с (${p.speed_kmh} км/ч)`;
   if (e.type === 'clock_skew') return `расхождение ${Math.round(Number(p.skew_s) / 60)} мин`;
-  if (e.type === 'face_mismatch') return `сходство ${fmtPercent(Number(p.similarity))}`;
+  if (e.type === 'face_mismatch') return typeof p.similarity === 'number' ? `сходство ${fmtPercent(p.similarity)}` : '';
   if (e.type === 'signal_lost') return `${p.minutes_silent} мин без связи`;
   if (e.type === 'no_fix') return `${p.minutes_without_gps} мин без координат`;
   if (e.type === 'face_missing' || e.type === 'face_no_face') return p.kind === 'end' ? 'конец смены' : 'начало смены';
@@ -102,14 +102,14 @@ export function ShiftDrawer({ shiftId, onClose }: { shiftId: string; onClose: ()
               <h3>Фото</h3>
               <div className="photos">
                 <Photo bucket="face-references" path={refPath} caption="Эталон" />
-                <Photo bucket="selfies" path={start?.storage_path} caption="Начало" aside={simTag(start)} />
-                <Photo bucket="selfies" path={end?.storage_path} caption="Конец" aside={simTag(end)} />
+                <Photo bucket="selfies" path={start?.storage_path} caption="Начало" aside={simTag(start)}
+                  footer={start ? <FaceTag status={start.status} /> : null} />
+                <Photo bucket="selfies" path={end?.storage_path} caption="Конец" aside={simTag(end)}
+                  footer={end ? <FaceTag status={end.status} /> : null} />
               </div>
-              <div className="tags" style={{ marginTop: 10 }}>
-                {start ? <FaceTag status={start.status} /> : null}
-                {end ? <FaceTag status={end.status} /> : null}
-                {start?.late_upload || end?.late_upload ? <span className="tag tag-warn">фото загружено с опозданием</span> : null}
-              </div>
+              {start?.late_upload || end?.late_upload ? (
+                <div className="tags" style={{ marginTop: 10 }}><span className="tag tag-warn">фото загружено с опозданием</span></div>
+              ) : null}
             </section>
             <section className="drawer-section">
               <h3>События</h3>

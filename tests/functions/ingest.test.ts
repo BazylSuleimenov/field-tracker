@@ -45,13 +45,18 @@ describe('ingest (HTTP)', () => {
       speed: 2.1, bearing: 90, batt: 76, charge: false,
     }));
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe('ok');
+    expect(await res.text()).toBe('accepted');
     const p = await one(`select battery_pct, charging, bearing from track_points where shift_id = $1`, [r.shift.id]);
     expect(p).toMatchObject({ charging: false });
     expect(Number(p.battery_pct)).toBe(76);
 
+    const dup = await realHandler(sdkRequest({ id: w.token, lat: HOME.lat, lon: HOME.lng, timestamp: nowSec(-30), batt: 76 }));
+    expect(dup.status).toBe(200);
+    expect(await dup.text()).toBe('duplicate');
+
     const bad = await realHandler(sdkRequest({ id: w.token, lat: 'abc', lon: HOME.lng, timestamp: nowSec(-20) }));
     expect(bad.status).toBe(200);
+    expect(await bad.text()).toBe('rejected');
     expect(logs.join('\n')).not.toContain(w.token);
   });
 
@@ -60,6 +65,7 @@ describe('ingest (HTTP)', () => {
     await startShiftAt(w.id, w.token);
     const res = await realHandler(sdkRequest({ id: w.token, timestamp: nowSec(), batt: 50 }));
     expect(res.status).toBe(200);
+    expect(await res.text()).toBe('heartbeat');
   });
 
   it('мусор, пустой запрос, JSON, GET — всегда 200', async () => {

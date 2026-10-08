@@ -51,11 +51,19 @@ export async function collectParams(req: Request): Promise<URLSearchParams> {
   return params;
 }
 
+/** Координата: пусто — нет координаты (heartbeat), мусор — ошибка (это не heartbeat). */
+function coord(v: string | null): number | null {
+  if (v === null || v.trim() === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) throw new Error('bad_coords');
+  return n;
+}
+
 export function toIngestArgs(params: URLSearchParams): IngestArgs {
   return {
     p_token: (params.get('id') ?? params.get('deviceid') ?? '').trim(),
-    p_lat: num(params.get('lat')),
-    p_lon: num(params.get('lon')),
+    p_lat: coord(params.get('lat')),
+    p_lon: coord(params.get('lon')),
     p_timestamp: (params.get('timestamp') ?? '').trim(),
     p_accuracy: num(params.get('accuracy')),
     p_altitude: num(params.get('altitude')),
