@@ -102,4 +102,16 @@ field-tracker/
 
 ## Команды
 
-<!-- Claude Code заполняет по мере настройки: запуск, тесты, миграции, деплой функций, сборки -->
+```bash
+npm test                      # БД + функции + n8n на локальном Postgres 16 + PostGIS (docs/TESTING.md)
+npm run typecheck             # корневые скрипты и тесты
+npm run deploy                # link → db push → секреты → 5 Edge Functions (--use-api); `deploy functions` — только функции
+npm run e2e                   # сквозная проверка задеплоенного проекта (удаляет за собой)
+npm run seed -- --lat .. --lng ..     # тестовые учётки и зоны → .env.local
+npm run demo -- --lat .. --lng ..     # демо-данные; npm run demo:clean
+npm run simulate -- --gpx tests/fixtures/gpx/walk-with-exit.gpx --login 1001:<PIN> --consent --end
+npm run n8n:build             # пересобрать n8n/*.json
+cd web && npm run dev | npm run build | npm run typecheck
+cd mobile && npm run typecheck && npm test && npm run prebuild
+cd mobile && npx eas-cli build -p android --profile development
+```

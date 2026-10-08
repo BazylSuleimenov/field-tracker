@@ -1,6 +1,11 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-// Значения EXPO_PUBLIC_* попадают в сборку. Для EAS их задают в eas.json (env) или через `eas env:create`.
+// Значения EXPO_PUBLIC_* попадают в сборку. Для EAS их задают через `npx eas-cli env:create` (docs/LAUNCH.md).
+
+// ID проекта EAS: выполните `npx eas-cli init` и вставьте сюда то, что он выдаст.
+// Конфиг динамический (app.config.ts), поэтому сам EAS вписать его не может.
+const EAS_PROJECT_ID = '';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Контроль смен',
@@ -70,8 +75,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     eas: {
-      // заполнится после `npx eas-cli init`
-      projectId: process.env.EAS_PROJECT_ID,
+      projectId: process.env.EAS_PROJECT_ID || EAS_PROJECT_ID || undefined,
     },
   },
 });

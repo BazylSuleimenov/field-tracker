@@ -4,14 +4,19 @@
   "description": "Контроль линейных сотрудников: трек смены, сверка лица, табель",
   "type": "module",
   "scripts": {
-    "db:local": "bash scripts/db-local.sh",
+    "db:local": "tsx scripts/db-rebuild.ts",
     "test": "vitest run",
     "test:db": "vitest run tests/db",
     "test:functions": "vitest run tests/functions",
     "seed": "tsx scripts/seed.ts",
     "simulate": "tsx scripts/simulate-device.ts",
     "face:calibrate": "tsx scripts/face-calibrate.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "deploy": "bash scripts/deploy.sh",
+    "e2e": "tsx scripts/e2e-smoke.ts",
+    "demo": "tsx scripts/demo-data.ts",
+    "demo:clean": "tsx scripts/demo-data.ts --clean",
+    "n8n:build": "python3 n8n/build.py"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.117.3",
