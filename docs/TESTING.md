@@ -9,6 +9,7 @@
 | n8n: код Code-нод, связность воркфлоу, плейсхолдеры credential | `npm test` (`tests/n8n`) | Node |
 | Типы | `npm run typecheck`, `cd web && npm run typecheck`, `cd mobile && npm run typecheck` | — |
 | Плагин Expo (флаг Kotlin для Traccar SDK) | `cd mobile && npm test` | Node |
+| Мобилка: чистые функции без React Native (перезапуск трекера) | `npm test` (`tests/mobile`) | Node |
 | Сквозная проверка задеплоенного проекта | `npm run e2e` | облачный Supabase (нужен `.env`) |
 
 `npm test` перед прогоном пересоздаёт базу `field_tracker_test` с нуля: заглушки и все миграции по порядку.
@@ -20,7 +21,7 @@ Ubuntu/WSL:
 sudo apt install -y postgresql-16 postgresql-16-postgis-3
 sudo -u postgres psql -c "alter user postgres password 'postgres';"
 ```
-macOS: `brew install postgresql@16 postgis`. Затем создай пользователя `postgres` с паролем `postgres` или задай свои адреса:
+macOS: `brew install postgresql@16 postgis`. Без Homebrew и sudo: Postgres.app 16 (в нём есть PostGIS), кластер поднимается из терминала — `/Applications/Postgres.app/Contents/Versions/16/bin/initdb -D ~/.local/pgdata16 -U postgres -W` и `pg_ctl -D ~/.local/pgdata16 -o "-p 5432" start`. Затем создай пользователя `postgres` с паролем `postgres` или задай свои адреса:
 ```
 LOCAL_DB_ADMIN_URL=postgres://user:pass@127.0.0.1:5432/postgres
 LOCAL_DB_URL=postgres://user:pass@127.0.0.1:5432/field_tracker_test

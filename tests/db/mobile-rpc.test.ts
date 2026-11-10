@@ -191,6 +191,18 @@ describe('get_my_profile и эталон', () => {
     expect(p.active_shift.status).toBe('active');
   });
 
+  it('device_active: свой активный токен, отозванный, чужой, без токена', async () => {
+    const w = await makeWorkerWithDevice(f);
+    const other = await makeWorkerWithDevice(f);
+    expect((await rpc(w.id, 'get_my_profile', { p_device_token: w.token })).device_active).toBe(true);
+    expect((await rpc(w.id, 'get_my_profile', { p_device_token: other.token })).device_active).toBe(false);
+    expect((await rpc(w.id, 'get_my_profile')).device_active).toBeNull();
+    // вход с другого телефона отзывает прежний токен
+    const second = await rpc(w.id, 'register_device', { p_install_id: 'another-phone' });
+    expect((await rpc(w.id, 'get_my_profile', { p_device_token: w.token })).device_active).toBe(false);
+    expect((await rpc(w.id, 'get_my_profile', { p_device_token: second.device_token })).device_active).toBe(true);
+  });
+
   it('эталон: чужая папка и несуществующий файл отклоняются', async () => {
     const w = await makeWorkerWithDevice(f);
     const other = await makeUser(f);

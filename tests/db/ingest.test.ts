@@ -82,6 +82,52 @@ describe('ingest_point', () => {
     expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: nowSec(-60) })).toBe('rejected:no_shift');
   });
 
+  it('часы телефона отстают на 3 мин: первые точки смены попадают в смену', async () => {
+    const w = await workerOnShift();
+    const s = await one(`select extract(epoch from started_at)::int as t0 from shifts where id = $1`, [w.shiftId]);
+    // без учёта расхождения точка за 150 с до начала по часам телефона — вне окна
+    expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: s.t0 - 150 })).toBe('rejected:no_shift');
+    await q(`update shifts set clock_skew_s = -180 where id = $1`, [w.shiftId]);
+    expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: s.t0 - 150 })).toBe('accepted');
+    // но не дальше, чем 1 мин + расхождение
+    expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: s.t0 - 300 })).toBe('rejected:no_shift');
+    const p = await one(`select shift_id from track_points where employee_id = $1`, [w.id]);
+    expect(p.shift_id).toBe(w.shiftId);
+  });
+
+  it('часы телефона спешат на 3 мин: последние точки закрытой смены попадают в неё', async () => {
+    const w = await workerOnShift();
+    await rpc(w.id, 'end_shift', { p_shift_id: w.shiftId, p_lat: HOME.lat, p_lng: HOME.lng, p_accuracy: 10, p_is_mock: false });
+    await q(`update shifts set ended_at = now() - interval '10 minutes', clock_skew_s = 180 where id = $1`, [w.shiftId]);
+    const s = await one(`select extract(epoch from ended_at)::int as t1 from shifts where id = $1`, [w.shiftId]);
+    expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: s.t1 + 150 })).toBe('accepted');
+    expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: s.t1 + 300 })).toBe('rejected:no_shift');
+  });
+
+  it('расширение окна ограничено clock_skew_window_max_minutes', async () => {
+    const w = await workerOnShift();
+    await q(`update shifts set clock_skew_s = -36000 where id = $1`, [w.shiftId]); // 10 ч
+    const s = await one(`select extract(epoch from started_at)::int as t0 from shifts where id = $1`, [w.shiftId]);
+    expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: s.t0 - 50 * 60 })).toBe('accepted');
+    expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: s.t0 - 2 * 3600 })).toBe('rejected:no_shift');
+  });
+
+  it('две смены подряд: точка уходит в ту, к которой относится по исправленному времени', async () => {
+    const w = await workerOnShift();
+    await rpc(w.id, 'end_shift', { p_shift_id: w.shiftId, p_lat: HOME.lat, p_lng: HOME.lng, p_accuracy: 10, p_is_mock: false });
+    await q(`update shifts set started_at = now() - interval '60 minutes', ended_at = now() - interval '20 minutes',
+             clock_skew_s = 180 where id = $1`, [w.shiftId]);
+    const second = (await startShiftAt(w.id, w.token)).shift.id as string;
+    await q(`update shifts set started_at = now() - interval '19 minutes', clock_skew_s = 180 where id = $1`, [second]);
+    // телефон спешит на 3 мин: по серверу точка записана за 30 с до конца первой смены,
+    // по часам телефона — уже во второй. Должна попасть в первую.
+    expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: nowSec(-20 * 60 - 30 + 180) })).toBe('accepted');
+    // а точка, записанная в середине второй смены, — во вторую
+    expect(await ingest({ token: w.token, lat: HOME.lat, lon: HOME.lng, ts: nowSec(-10 * 60 + 180) })).toBe('accepted');
+    const pts = await q(`select shift_id from track_points where employee_id = $1 order by recorded_at`, [w.id]);
+    expect(pts.map((p) => p.shift_id)).toEqual([w.shiftId, second]);
+  });
+
   it('отозванный токен: точка до отзыва принимается, после — нет', async () => {
     const w = await workerOnShift();
     await q(`update devices set revoked_at = now() - interval '5 minutes' where device_token = $1`, [w.token]);

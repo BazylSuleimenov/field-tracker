@@ -17,6 +17,8 @@ export function errorMessage(code: string, details: Record<string, any> = {}): s
       return 'Смена уже идёт.';
     case 'NO_DEVICE':
       return 'Это устройство отвязано: вы вошли на другом телефоне или руководитель сбросил PIN. Войдите заново.';
+    case 'DEVICE_REVOKED':
+      return 'Это устройство отключено: вы вошли на другом телефоне или руководитель сбросил PIN. Войдите заново.';
     case 'NO_CONSENT':
       return 'Нужно принять согласия на обработку данных.';
     case 'NO_ZONE':

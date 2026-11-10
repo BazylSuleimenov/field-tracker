@@ -13,6 +13,13 @@
 | Проверка перед передачей | Стенд из настоящих GoTrue, PostgREST, Storage и Deno-функций | `scripts/e2e-smoke.ts` 32/32 |
 | Документация | `LAUNCH`, `E2E`, `DEMO`, `TESTING`, `README`, деплой одной командой | — |
 
+## 2026-11-10 — трек не теряется при сдвиге часов и отзыве устройства
+
+- Сделано: миграция `20261110000100_ingest_skew_device_status.sql` (окно смены с учётом `clock_skew_s`, `get_my_profile.device_active`, настройка `clock_skew_window_max_minutes`); мобилка выходит из аккаунта при отозванном устройстве и перезапускает трекер при смене токена.
+- Как проверить: `npm test` — новые тесты в `tests/db/ingest.test.ts`, `tests/db/mobile-rpc.test.ts`, `tests/mobile/tracker-action.test.ts`; `cd mobile && npm run typecheck`. На телефоне: начать смену → в панели сбросить PIN → открыть приложение → экран входа с причиной → войти → смена подхватилась, трек идёт, в событиях `app_restarted`.
+- Новая dev-сборка не нужна: нативный конфиг не менялся.
+- Проверено: `npm test` 131/131 (новые тесты без миграции падают); typecheck корня, `web/`, `mobile/` зелёный; `cd mobile && npm test` зелёный. На телефоне ещё не проверялось.
+
 ## Дальше (нужны аккаунты и телефон — `docs/LAUNCH.md`)
 
 1. Supabase: `npm run deploy` → `npm run e2e`.

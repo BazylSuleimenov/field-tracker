@@ -1,6 +1,7 @@
 // Сессия, профиль и токен устройства — общий контекст приложения.
 import type { Session } from '@supabase/supabase-js';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getMyProfile, type Profile, registerDevice } from '@/api/rpc';
 import { clearDeviceToken, deviceInfo, getDeviceToken, getInstallId, setDeviceToken } from '@/lib/device';
 import { supabase } from '@/lib/supabase';
@@ -12,6 +13,8 @@ interface SessionState {
   profile: Profile | null;
   profileError: string | null;
   deviceToken: string | null;
+  /** Почему сессию закрыли без участия сотрудника (код для errorMessage), например DEVICE_REVOKED. */
+  logoutReason: string | null;
   refresh: () => Promise<Profile | null>;
   /** После входа: привязать устройство и загрузить профиль. */
   completeLogin: () => Promise<{ ok: boolean; message?: string }>;
@@ -34,17 +37,42 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [deviceToken, setToken] = useState<string | null>(null);
+  const [logoutReason, setLogoutReason] = useState<string | null>(null);
+  const readyRef = useRef(false);
+
+  /** Выход без участия сотрудника. Трекер останавливаем: со старым токеном его точки всё равно отклоняются. */
+  const forceLogout = useCallback(async (reason: string) => {
+    await locationProvider.stop();
+    await clearDeviceToken();
+    await supabase.auth.signOut();
+    setProfile(null);
+    setProfileError(null);
+    setToken(null);
+    setLogoutReason(reason);
+    // при запуске приложения навигация ещё не готова — туда отправит index (сессии нет → /login)
+    if (readyRef.current) {
+      try {
+        router.replace('/login');
+      } catch {
+        // экран входа откроется через index
+      }
+    }
+  }, []);
 
   const refresh = useCallback(async () => {
-    const res = await getMyProfile();
+    const res = await getMyProfile(await getDeviceToken());
     if (res.ok) {
+      if (res.device_active === false) {
+        await forceLogout('DEVICE_REVOKED');
+        return null;
+      }
       setProfile(res);
       setProfileError(null);
       return res;
     }
     setProfileError(res.error);
     return null;
-  }, []);
+  }, [forceLogout]);
 
   useEffect(() => {
     let alive = true;
@@ -58,6 +86,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setToken(token);
         await refresh();
       }
+      readyRef.current = true;
       setReady(true);
     })();
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
@@ -73,6 +102,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setToken(token);
     const p = await refresh();
     if (!p) return { ok: false, message: 'Не удалось загрузить профиль.' };
+    setLogoutReason(null);
     if (p.employee.role !== 'worker') {
       return { ok: false, message: 'Приложение для полевых сотрудников. Руководителям — веб-панель.' };
     }
@@ -89,8 +119,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, session, profile, profileError, deviceToken, refresh, completeLogin, logout }),
-    [ready, session, profile, profileError, deviceToken, refresh, completeLogin, logout],
+    () => ({ ready, session, profile, profileError, deviceToken, logoutReason, refresh, completeLogin, logout }),
+    [ready, session, profile, profileError, deviceToken, logoutReason, refresh, completeLogin, logout],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

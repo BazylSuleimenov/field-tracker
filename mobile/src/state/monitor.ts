@@ -4,8 +4,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { type ClientEvent, logEvent, type WorkerShift } from '@/api/rpc';
 import { flushPending } from '@/face/selfie';
-import { locationProvider } from '@/location';
+import { locationProvider, trackerToken } from '@/location';
 import { quickMockCheck } from '@/location/fix';
+import { trackerAction } from '@/location/trackerAction';
 
 export interface Problems {
   gpsOff: boolean;
@@ -42,10 +43,13 @@ export async function runForegroundChecks(shift: WorkerShift | null, deviceToken
     return problems;
   }
 
-  if (!running && deviceToken) {
+  const action = trackerAction(running, await trackerToken(), deviceToken);
+  if (action !== 'none' && deviceToken) {
     try {
+      // при смене токена останавливаем трекер: новый deviceId должен точно примениться
+      if (action === 'restart') await locationProvider.stop();
       await locationProvider.start(deviceToken, timeLabel(shift.started_at));
-      await logEvent(shift.id, 'app_restarted', { reason: 'tracker_not_running' });
+      await logEvent(shift.id, 'app_restarted', { reason: action === 'start' ? 'tracker_not_running' : 'token_changed' });
     } catch {
       problems.trackerStopped = true;
     }

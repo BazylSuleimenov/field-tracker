@@ -29,6 +29,8 @@ export interface Profile {
   schedule: { name: string; start_time: string; end_time: string; workdays: number[] } | null;
   face_reference_status: 'approved' | 'pending' | 'rejected' | null;
   active_shift: WorkerShift | null;
+  /** null — токен не передан; false — устройство отозвано (вход с другого телефона, сброс PIN, отзыв в панели). */
+  device_active: boolean | null;
   settings: { min_start_accuracy_m: number; face_retake_max: number };
 }
 
@@ -43,7 +45,8 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
   }
 }
 
-export const getMyProfile = () => call<Profile>('get_my_profile');
+export const getMyProfile = (deviceToken: string | null) =>
+  call<Profile>('get_my_profile', deviceToken ? { p_device_token: deviceToken } : {});
 
 export const registerDevice = (installId: string, model: string, os: string, appVersion: string) =>
   call<{ device_token: string }>('register_device', { p_install_id: installId, p_model: model, p_os: os, p_app_version: appVersion });

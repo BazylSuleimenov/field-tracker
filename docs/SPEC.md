@@ -144,7 +144,7 @@ Storage (приватные бакеты): `face-references/{employee_id}/{uuid}
 | `end_shift(p_shift_id, p_lat, p_lng, p_accuracy, p_is_mock)` → {shift} | Серверное время, расчёт раннего ухода и отработанного. Ошибки: NOT_FOUND, NOT_ACTIVE |
 | `log_event(p_shift_id, p_type, p_occurred_at, p_payload)` → {id} | С клиента принимаются только: gps_off, permission_revoked, mock_location, app_restarted |
 | `get_active_shift()` → shift или null | Для восстановления при запуске |
-| `get_my_profile()` → {employee, zone, schedule, face_reference_status, active_shift, settings} | Всё для главного экрана одним вызовом |
+| `get_my_profile(p_device_token)` → {employee, zone, schedule, face_reference_status, active_shift, device_active, settings} | Всё для главного экрана одним вызовом. `device_active = false` — устройство отозвано: приложение останавливает трек и просит войти заново |
 
 Смена в ответах сотруднику — без статуса лица и служебных полей.
 
@@ -162,7 +162,7 @@ Storage (приватные бакеты): `face-references/{employee_id}/{uuid}
 **Логика `ingest_point`:**
 1. Токен → устройство → сотрудник. Отозванный токен принимается только для точек, записанных до отзыва.
 2. Нет lat/lon → это heartbeat: обновить `last_seen_at` активной смены и выйти.
-3. Найти смену сотрудника, в окно которой попадает `recorded_at` (от started_at − 1 мин до ended_at + 1 мин или до now() + 5 мин для активной).
+3. Найти смену сотрудника, в окно которой попадает `recorded_at` (от started_at − 1 мин до ended_at + 1 мин или до now() + 5 мин для активной). Окно расширяется на расхождение часов телефона, измеренное при старте (`clock_skew_s`), но не больше `clock_skew_window_max_minutes` (60). Если подходят две смены, выбирается та, в чьё обычное окно попадает время, исправленное на расхождение.
 4. Проверить диапазоны координат; скорость перевести из узлов в м/с.
 5. Вставка `on conflict do nothing`. Обновить `last_point_at` и `last_seen_at`.
 6. Проверить скачок относительно предыдущей точки; если он есть — событие `suspicious_jump`.
