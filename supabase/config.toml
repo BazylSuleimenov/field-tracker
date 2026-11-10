@@ -27,7 +27,9 @@ site_url = "http://localhost:5173"
 enable_signup = false
 
 [auth.email]
-enable_signup = false
+# Вход по email (табельный → синтетический email) нужен; регистрацию запрещает [auth] enable_signup.
+# Ключ auth.email.enable_signup в CLI 3.x означает «email-провайдер включён» — не ставить его в false.
+enabled = true
 enable_confirmations = false
 
 [edge_runtime]
