@@ -10,6 +10,7 @@
     "test:functions": "vitest run tests/functions",
     "seed": "tsx scripts/seed.ts",
     "simulate": "tsx scripts/simulate-device.ts",
+    "load:ingest": "tsx scripts/load-ingest.ts",
     "face:calibrate": "tsx scripts/face-calibrate.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "deploy": "bash scripts/deploy.sh",
